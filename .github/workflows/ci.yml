@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Python Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install dependencies
+        run: uv pip install --system -e .[dev]
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Format check
+        run: ruff format . --check
+
+  yamllint:
+    name: YAML Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10
+
+      - name: Run yamllint
+        run: uvx yamllint .
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install dependencies
+        run: uv pip install --system -e .[dev]
+
+      - name: Check that tests use the current Home Assistant
+        # pytest-homeassistant-custom-component pins one Home Assistant release
+        # and follows each one within a day. An older copy here means this
+        # Python is too old for current Home Assistant.
+        run: |
+          installed=$(python -c "from importlib.metadata import version; print(version('pytest-homeassistant-custom-component'))")
+          if ! latest=$(curl -fsSL https://pypi.org/pypi/pytest-homeassistant-custom-component/json | python -c "import json, sys; print(json.load(sys.stdin)['info']['version'])"); then
+            echo "::warning::Could not read the latest version from PyPI; skipping the check."
+            exit 0
+          fi
+          if [ "$installed" != "$latest" ]; then
+            echo "::error::Installed pytest-homeassistant-custom-component $installed, but $latest is out. Raise python-version in this workflow and requires-python in pyproject.toml to what current Home Assistant needs."
+            exit 1
+          fi
+          echo "Testing against pytest-homeassistant-custom-component $installed (latest)"
+
+      - name: Run tests
+        run: pytest

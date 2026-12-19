@@ -1,0 +1,12 @@
+{
+  "domain": "labelmaker",
+  "name": "Labelmaker",
+  "codeowners": ["@merichar"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/merichar/ha-labelmaker",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/merichar/ha-labelmaker/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

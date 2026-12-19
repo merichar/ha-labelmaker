@@ -1,0 +1,14 @@
+# Changes here will be overwritten by Copier
+_commit: 0.6.0
+_src_path: gh:merichar/copier-ha-component
+author_email: merichar@merichar.org
+author_name: Meg Richards
+component_name: Labelmaker
+component_slug: labelmaker
+git_username: merichar
+include_config_flow: true
+include_mit_license: true
+integration_type: none
+iot_class: calculated
+repo_name: ha-labelmaker
+using_github: true

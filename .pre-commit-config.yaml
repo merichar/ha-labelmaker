@@ -1,0 +1,39 @@
+# prek (pre-commit) hooks for Labelmaker
+# Install: prek install
+# Run manually: prek run --all-files
+
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-added-large-files
+      - id: check-case-conflict
+      - id: check-merge-conflict
+      - id: mixed-line-ending
+
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.4.3
+    hooks:
+      - id: codespell
+        args: [--ignore-words-list=hass]
+
+  - repo: local
+    hooks:
+      - id: check-manifest-version
+        name: Check manifest.json version
+        entry: python scripts/check_version.py
+        language: python
+        files: custom_components/labelmaker/manifest.json
+        pass_filenames: false
+        always_run: true

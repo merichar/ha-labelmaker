@@ -484,12 +484,14 @@ Your repository includes GitHub Actions workflows that run automatically:
 - Ensures code quality before merging
 
 ### Dependabot (`.github/dependabot.yml`)
-- Opens weekly pull requests for new action versions and raises the minimum versions in `pyproject.toml`
+- Opens weekly pull requests for new action versions
+- Python dependencies have minimum versions only, so CI installs the newest of each; the current Home Assistant check catches a Python that's too old
 
 ### Validation (`.github/workflows/validate.yml`)
 - **Triggers**: Push to main, pull requests, daily at midnight
 - **Checks**: Hassfest (Home Assistant integration validation), HACS compliance
 - Required for HACS submission
+- HACS validation fails until the repository has GitHub topics and a brand icon at `custom_components/labelmaker/brand/icon.png` (see [Publishing to HACS](#publishing-to-hacs))
 
 ### Release (`.github/workflows/release.yml`)
 - **Triggers**: When a version tag (`X.Y.Z`, no `v` prefix) is pushed
@@ -598,6 +600,8 @@ Follow [Semantic Versioning](https://semver.org/):
 
 1. **Ensure your repository has**:
    - Version in `manifest.json`
+   - GitHub topics (e.g., `home-assistant`, `hacs`, `custom-integration`): `gh repo edit --add-topic home-assistant,hacs,custom-integration`
+   - A brand icon at `custom_components/labelmaker/brand/icon.png` (256 &times; 256 PNG, plus an optional `icon@2x.png` at 512 &times; 512)
    - `README.md` with installation instructions
    - At least one release with a version tag
 

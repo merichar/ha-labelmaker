@@ -6,11 +6,3 @@ updates:
       interval: weekly
     commit-message:
       prefix: ci
-
-  - package-ecosystem: pip
-    directory: /
-    schedule:
-      interval: weekly
-    versioning-strategy: increase
-    commit-message:
-      prefix: build

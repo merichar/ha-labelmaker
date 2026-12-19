@@ -10,7 +10,7 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = [
-    "homeassistant>=2026.3.0",
+    "homeassistant>=2026.12.2",
     "prek>=0.2.30",
     "pytest>=7.4.0",
     "pytest-homeassistant-custom-component>=0.13.0",

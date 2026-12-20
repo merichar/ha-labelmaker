@@ -1,99 +1,89 @@
 # Labelmaker Design
 
-Labelmaker is a Home Assistant integration that designs labels for the things Home Assistant knows about: wall switches, switch plates, remotes and buttons. It picks the icons from the device's entities and areas, arranges them in a layout and hands the result to a cutter, a printer or a file.
+Labelmaker is a Home Assistant integration for labeling wall switches, switch plates, remotes and buttons. It uses entities and areas to choose icons, arranges them in a layout and lets you download the label or send it to a printer or cutter.
 
-This document describes the planned design. Nothing here is built yet. [Milestones](#milestones) gives the order, and [To Verify](#to-verify) lists what hasn't been tested.
+See [Milestones](#milestones) for the planned order of work and [To Verify](#to-verify) for assumptions to test.
 
 ## Scope
 
-Labelmaker decides what a label says and where each shape goes. The machine that makes the label, or the software that drives it, decides how to make it.
+HA Labelmaker designs the label. The printer's integration or the cutter's software controls the machine.
 
-| Labelmaker | Cutter or printer |
+| HA Labelmaker | Cutter or printer |
 |---|---|
 | Which devices get a label | Blade offset, overshoot and cut order |
-| Which icons, and their order | Where the label goes on the mat |
+| Icon selection and order | Where the label goes on the mat |
 | Sizes, margins, alignment and visual weight | Printer protocol, USB and network connections |
 | SVG and PNG output | Retries, calibration and cutting the tape |
 
-This split has two results:
-
-- A label works with any cutter that has software to import an SVG.
-- Labelmaker contains no printer protocols. Each printer's own integration supplies them.
-
-Cutter code lives in a separate Python package, described in [Cutter Files](#cutter-files). Labelmaker uses it only to write a file for a cutter that isn't on the network.
+Labelmaker implements no printer protocols or cutter commands. You can export an SVG without setting up a machine.
 
 ## Terms
 
-- **Label:** the design for one device or manual entry.
-- **Layout:** a YAML file that describes a kind of label: its pieces, guides and slots. The word "template" is reserved for Home Assistant's Jinja templates.
-- **Part:** one physical piece of a label. A Decora label has two, one for each half of the paddle.
-- **Slot:** a named place in a part that holds icons.
-- **Guide:** an outline that is cut but not kept, such as a weeding box or an alignment frame.
-- **Role:** the reason an icon is on a label: `fixture`, `room` or `scene`.
-- **Output:** somewhere a finished label can go: a printer, a cutter or a file.
-
-"Label" by itself always means the physical label in this document. Home Assistant's own tagging feature is called a "Home Assistant label."
+- A **label** is the design for one device, or for something you describe in a manual label. A **Home Assistant label** is a tag used to select devices or identify scene switches.
+- A **layout** is a YAML file that describes a label's parts, guides and slots. "Template" refers to a Home Assistant Jinja template.
+- A **part** is one physical piece of a label. The layout sets how many parts there are.
+- A **slot** is a named place on a part for icons or, on tape, text.
+- A **guide** is an outline you cut and discard, such as a weeding box or an alignment frame.
+- A **role** describes what an icon represents (`fixture`, `room` or `scene`).
+- An **output** is a printer or cutter configured in HA Labelmaker.
 
 ## How a Label Is Made
 
-1. **Select** the devices that carry the chosen Home Assistant label, plus the manual entries.
-2. **Apply the rules** to turn each device's entities and areas into roles with icons.
-3. **Apply the override,** if the device has one.
-4. **Place** the icons in the layout's slots.
-5. **Render** the result as an SVG, then as a PNG for previews and printers.
-6. **Send** it to an output when someone chooses to.
+1. **Select devices** by Home Assistant label, omit devices marked Skip and include manual labels.
+2. **Choose the layout and controlled entity** using any settings in the override or manual label.
+3. **Choose icons** by applying the rules for each role and the label's room setting.
+4. **Fill the slots** in role order, then replace or clear any slots specified in the override or manual label.
+5. **Render the label** as SVG and generate PNGs for previews and printers.
+6. **Export or send the label** on request.
 
-Steps 4 and 5 are plain Python with no Home Assistant imports, so they can be tested on their own.
+Placement and rendering use plain Python with no Home Assistant imports, so they can be tested independently.
 
 ## Selecting Devices
 
-Home Assistant doesn't record that a device is mounted on a wall, and choosing every device with a light would include bulbs and lamps. Devices are opted in with a Home Assistant label, chosen in Labelmaker's options (e.g., `wall-switch`). The options also set the default layout.
+Choose a Home Assistant label (e.g., `wall-switch`) and a default layout in HA Labelmaker's options. Tag the devices you want to include. Selecting every device with a light entity would also include bulbs and lamps.
 
-Each device has one label. A remote with several buttons uses a layout with several parts.
+Each selected device gets one label unless its override says to skip it. A remote with several buttons can use a layout with several parts.
 
 ## Rules
 
 | Role | Shown when | Icon |
 |---|---|---|
-| `fixture` | Always | The icon set on the light, fan or switch entity, then a default for its domain |
-| `room` | The entity's area differs from the device's area | The area's icon |
+| `fixture` | Always | The icon set on the light, fan or switch entity, then a default for its type |
+| `room` | The entity's area differs from the device's area | The controlled entity's area icon |
 | `scene` | The device has the Home Assistant label chosen for scene switches | `mdi:palette` |
 
-**The room rule** uses two areas Home Assistant already stores. The device's area is where the switch is mounted. The entity's area, when it's set separately, is where the light is. An entity with no area of its own inherits the device's, so no room icon appears.
+The **room rule** compares the switch's location (the device's area, or the area set in a manual label) with the fixture's location (the controlled entity's area). An entity without its own area inherits its device's area.
 
-**Fixture icons** come from the entity registry, which holds an icon only if someone set one. An entity that shows the standard icon for its domain has nothing stored, so Labelmaker supplies the default: `lightbulb` for lights, `fan` for fans and `power-socket-us` for switches.
-
-Choosing between several fixtures is a judgment call, so the rules don't attempt it. A device with more than one light gets `lightbulb-group`, and an override can replace it.
+For the **fixture icon**, HA Labelmaker uses the icon set in the entity registry. If none is set, it uses `mdi:fan` for fans, `mdi:power-socket-us` for switches that Home Assistant identifies as outlets and `mdi:lightbulb` for everything else. A device with several lights gets `mdi:lightbulb-group` unless an override specifies otherwise.
 
 ## Overrides and Manual Labels
 
-Both are [config subentries](https://developers.home-assistant.io/blog/2025/02/16/config-subentries), added from Labelmaker's page in **Settings > Devices & services**.
-
-- **An override** changes the label for one device.
-- **A manual label** describes something with no device, such as an ordinary switch.
-
-They share these fields:
+An **override** changes one device's label. A **manual label** describes something with no device, such as an ordinary switch. Add either as a [config subentry](https://developers.home-assistant.io/blog/2025/02/16/config-subentries) on Labelmaker's page in **Settings > Devices & services**.
 
 | Field | Meaning |
 |---|---|
 | Layout | Replaces the default layout |
 | Controlled entity | The light, fan or outlet the switch operates, when it isn't the switch's own. The rules use this entity's icon and area |
+| Area | Where the switch is (manual labels only, optional). Without it, the automatic room setting shows no room icon |
 | Room | Automatic, always or never |
-| Slots | For each slot: automatic, empty or a list of icons |
+| Slots | Automatic, empty or a list of icons for each slot |
+| Outer cut | Full size, trimmed or none |
 | Output | Replaces the default output |
 | Skip | Leaves the device without a label (overrides only) |
 
-A slot override replaces everything the rules put in that slot. For example, a garage mark in the top-left corner of one switch is a slot override and takes no new code.
+A slot override replaces all icons the rules assign to that slot. For example, set `top.left` to `[mdi:garage]` to mark one Decora switch.
 
-When an override's device is removed, Labelmaker raises a repair issue and keeps the override until someone deletes it.
+When an override's device is removed, HA Labelmaker raises a repair issue and keeps the override until someone deletes it.
 
 ## Layouts
 
-A layout is data: geometry and named slots. It contains no code, no Jinja and no instructions for a particular machine, so installing someone else's layout can't run anything. Labelmaker checks every layout when it loads and reports the file and field for anything it rejects.
+Layouts contain geometry and named slots. They contain no code, Jinja or machine commands. HA Labelmaker validates each layout on load and identifies the file and field for each error.
 
-Layouts don't say which devices they fit. The options and overrides decide that, so two layouts can never claim the same device.
+The default layout and any override or manual label determine which layout to use. Layouts never select devices.
 
 ### Decora Paddle
+
+Each half of the paddle is its own part, and only a half with icons is cut. Most switches get just the bottom half. Adding a scene icon adds the top half, with no change of layout.
 
 ```yaml
 id: decora-paddle
@@ -104,6 +94,7 @@ units: in
 parts:
   - id: top
     size: [1.0, 0.68]
+    trim: {edges: [left, right, bottom], margin: 0.05}
     guides:
       - rect: [0, 0, 1.0, 0.68]
     slots:
@@ -112,7 +103,7 @@ parts:
 
   - id: bottom
     size: [1.0, 0.68]
-    trim: {edge: top, margin: 0.05}
+    trim: {edges: [left, right, top], margin: 0.05}
     guides:
       - rect: [0, 0, 1.0, 0.68]
     slots:
@@ -140,6 +131,10 @@ parts:
     size: [1.31875, 1.1875]
     guides:
       - path: "M0,0 H1.31875 V0.125 H1.1 V1.0625 H1.31875 V1.1875 H0 Z"
+    trim:
+      max: 1
+      guides:
+        - path: "M0.4,0 H1.31875 V0.125 H1.1 V1.0625 H1.31875 V1.1875 H0.4 Z"
     slots:
       - {id: row, box: [0.175, 0.41875, 0.75, 0.35], align: [right, bottom], max: 2, gap: 0.05, hang: true}
 
@@ -151,10 +146,12 @@ roles:
 ### Fields
 
 - **`schema`:** the version of the layout format.
-- **`units`:** `in` or `mm`. Every number in the file uses it, except `tape`, which is always in millimeters. See [Units](#units).
+- **`units`:** `in` or `mm`. All lengths use this unit except `tape`, which is always in millimeters. See [Units](#units).
 - **`parts`:** one entry for each physical piece. A part with no icons isn't made.
 - **`size`:** width and height. The origin is the top-left corner, with y pointing down.
-- **`trim`:** moves one edge in to the nearest slot in use, plus a margin. Guides are clipped to match.
+- **`trim`:** what a trimmed [outer cut](#outer-cut) means for this part, in one of two forms:
+  - **`edges` and `margin`:** the edges of a `rect` that can move in, and the space to leave around the icons. An edge stays where it is if any icons are aligned to it.
+  - **`guides` and `max`:** a smaller set of guides, and the most icons it has room for. A label with more icons gets the full size.
 - **`guides`:** a `rect` (`[x, y, width, height]`), a `circle` (`[x, y, radius]`) or an SVG `path`.
 - **`slots`:**
   - **`box`:** `[x, y, width, height]`. The box's height is the icon size.
@@ -163,27 +160,45 @@ roles:
   - **`hang`:** places ceiling fixtures at the top of the box, so a row reads like a room.
 - **`roles`:** the slot each role fills. Roles that share a slot appear in the order `fixture`, `room`, `scene`. A role that isn't listed is left off.
 
-Slots refer to each other as `part.slot`, such as `top.right`. Slots can share space, as the left and right corners do above. Labelmaker reports an error when icons overlap or a slot has more than its maximum.
+Refer to a slot as `part.slot`, such as `top.right`. Slots can share space, as the left and right corners do above. Labelmaker reports an error when icons overlap or a slot has more than its maximum.
 
 Layouts have no inheritance. To vary one, copy the file.
 
+### Parts or Slots
+
+Make something its own part only if it can be lined up without the others, such as a label for one button on a keypad. Parts without icons are skipped, so the remaining parts can't depend on them for position.
+
+When positions depend on each other, use one part with several slots. An empty slot leaves blank material that keeps the others the right distance apart, and trimming moves only the outer edges.
+
+### Outer Cut
+
+The outer cut separates a label from the sheet and lines it up with the switch. It comes from the layout's guides. The options set it for every label, and an override or manual label can change it for one.
+
+| Outer cut | Result |
+|---|---|
+| Full size (default) | Each part that has icons, at its whole size |
+| Trimmed | A smaller outline, as the layout defines it |
+| None | The icons alone, with no outline |
+
+The layout decides what **trimmed** means, because only its author knows which edges line the label up. The Decora paddle moves its outline in around the icons and keeps the corner they're aligned to. The toggle plate switches to a narrower frame when there's one icon. If a part has no `trim`, choosing trimmed cuts it at full size.
+
+**None** is for cutting the material apart by hand or placing the icons with transfer tape.
+
 ### Units
 
-- **Each layout chooses its own units,** so its numbers match the product it fits. Decora is an inch standard, and tape is sold in millimeters.
-- **Labelmaker works in millimeters.** It converts a layout when it loads. An inch is exactly 25.4 mm, so the conversion loses nothing.
-- **Messages and settings follow Home Assistant's unit system.** Labelmaker has no units option of its own.
+Choose the unit that matches the product. Decora dimensions are in inches and tape widths are in millimeters. Labelmaker converts lengths to millimeters on load using exactly 25.4 mm per inch. Messages and settings follow Home Assistant's unit system.
 
 ### Where Layouts Live
 
 - **Built in:** `custom_components/labelmaker/layouts/`. The first three are the Decora paddle, the toggle plate and a round label.
 - **Your own:** `/config/labelmaker/layouts/`. A layout with the same `id` as a built-in one replaces it.
-- **Shared:** `layouts/community/` in this repository, by pull request. Each one comes with a preview image and a note saying what it was made with, such as vinyl or 24 mm tape.
+- **Shared:** `layouts/community/` in this repository. Submit one with the layout issue form or a pull request. Each one comes with a preview image and a note saying what it was made with, such as vinyl or 24 mm tape.
 
 ## Icons
 
-Icons come from [Material Design Icons](https://pictogrammers.com/library/mdi/) (MDI). Home Assistant's icon shapes live in its frontend, where an integration has no supported way to read them, so Labelmaker includes its own copy of the path data. It's about 800 KB compressed. MDI uses the Apache 2.0 license, and its license and notice are included.
+Icons come from [Material Design Icons](https://pictogrammers.com/library/mdi/) (MDI). Home Assistant's icon shapes live in its frontend, where an integration has no supported way to read them, so HA Labelmaker includes its own copy of the path data. It's about 800 KB compressed. MDI uses the Apache 2.0 license, and its license and notice are included.
 
-The copy is pinned to the MDI version Home Assistant's frontend uses, so every icon in the icon picker is available. `scripts/update_icons.py` downloads that version and rebuilds the file. A weekly workflow runs it and opens a pull request when the version changes, and the new icons arrive with the next Labelmaker release.
+Labelmaker tracks the MDI version used by Home Assistant's frontend. `scripts/update_icons.py` downloads that version and rebuilds the file. A weekly workflow runs it and opens a pull request when the version changes, and the new icons arrive with the next Labelmaker release.
 
 Icon packs that load in the browser, such as custom brand icons, can't be used. A label with an icon Labelmaker doesn't have shows an error in place of a preview.
 
@@ -196,22 +211,19 @@ MDI pads each icon differently inside its 24-unit box, so Labelmaker measures th
 
 ### Thin Shapes
 
-An icon that looks fine on screen can have strokes or gaps too thin to make at its finished size. The limit belongs to the machine, so each output has its own:
+An icon that looks fine on screen can have strokes or gaps too thin to make at its finished size. The limit belongs to the machine, so it depends on where the label is going:
 
 - **Cutter:** the smallest feature the machine reports.
 - **Printer:** the size of one printed dot.
-- **File:** a number set for the machine the file is for, 0.9 mm (0.035 inch) by default.
+- **Downloaded SVG:** a setting in the options, 0.9 mm (0.035 inch) by default.
 
-Labelmaker measures the thinnest stroke and the thinnest gap in each finished label, after sizing, and compares them with the output's limit. A label under the limit shows a warning that names the icon and the measurement. `send` refuses it unless the call says to send it anyway. `export` returns the file with the warning.
+Labelmaker measures the thinnest stroke and the thinnest gap in each finished label, after sizing, and compares them with the limit. A label under the limit shows a warning that names the icon and the measurement. `send` refuses it unless the call says to send it anyway. `export` returns the file with the warning.
 
-The two sides fix different problems:
-
-- **Labelmaker changes the design.** A shape that's too thin gets a larger size or a different icon, and a person makes that choice.
-- **The machine changes its movements,** such as its blade compensation and cut order. It makes the shape it's given or refuses it, and never alters it.
+To fix a warning, choose a different icon or a layout with a larger slot. The machine can adjust its movements or refuse the job. It never changes the design.
 
 ## SVG Convention
 
-The SVG is the contract between Labelmaker and everything that makes a label.
+The SVG is the contract between HA Labelmaker and everything that makes a label.
 
 - **Filled shapes are kept:** vinyl that stays, or ink. They use `fill-rule="evenodd"`, so holes are unambiguous.
 - **Stroked shapes with no fill are guides.** A cutter cuts them and they're thrown away. A printer leaves them out.
@@ -223,24 +235,22 @@ Shapes are plain paths. The file uses no styles, clipping, text or transforms, b
 
 ## Entities and Actions
 
-**Each label has an image entity** that shows its preview. For a device, the entity is linked to that device, so the preview appears on the switch's own device page. A preview updates when an area, entity, device, override or layout changes.
+Each label has an image entity for its preview. Device labels appear on the device's page. Previews update when an area, entity, device, override or layout changes. If the label has an output, a button beside the preview sends it.
 
-**A label whose output is a printer or cutter also has a button** that sends it. The button sits beside the preview, so sending one label takes no action call.
-
-| Action | Does |
+| Action | Behavior |
 |---|---|
-| `labelmaker.export` | Returns a download link for the targeted labels, as SVG, PNG or HPGL: one file, or a zip file for several |
-| `labelmaker.build` | Returns a download link for a layout and icons given in the call; nothing is saved |
-| `labelmaker.send` | Sends the targeted labels to an output |
-| `labelmaker.reload` | Reads the layout files again |
+| `labelmaker.export` | Returns a download link for the selected labels as SVG or PNG files. Multiple files come in a ZIP archive. |
+| `labelmaker.build` | Returns a download link for a one-off label made from the supplied layout and icons. It saves no label. |
+| `labelmaker.send` | Sends the selected labels to their outputs. |
+| `labelmaker.reload` | Reloads the layout files. |
 
-`export` never sends anything to a machine. It works with no outputs set up, using the default limit for files. Naming an output makes the file for that machine: its limit is checked, and a printer's file is the same PNG that `send` would print.
+`export` and `send` use Home Assistant's target picker to select a device, area or floor. `export` also reports each label's finished size so you can check the scale after import. It never sends a job.
 
-`export` and `send` use Home Assistant's target picker, so one call can cover a device, an area or a floor.
+Choose SVG or PNG in the `export` or `build` call. The default is PNG for tape layouts and SVG for all others. A label with text is available only as a PNG. If you name a printer, the PNG is the one it would print.
 
-An action's response is JSON, so it can't hold a file. The link is served by Labelmaker with the file's own type (e.g., `image/svg+xml` or `application/zip`) and is signed, so it works in a browser for a limited time. Both actions can also return the SVG as text, for scripts. A notification shows the link when the action is run by hand.
+`export` and `build` return a signed, time-limited download link in the JSON response. HA Labelmaker serves the file with its media type (e.g., `image/svg+xml` or `application/zip`). A notification shows the link for calls made by hand. Scripts can request SVG text directly.
 
-A one-off label looks like this:
+This call builds a one-off Decora label.
 
 ```yaml
 action: labelmaker.build
@@ -251,45 +261,42 @@ data:
 response_variable: label
 ```
 
-Rendering runs in a worker thread, outside Home Assistant's event loop. It uses Pillow, which Home Assistant already includes. The only package Labelmaker installs is the one for cutter files.
+Rendering runs in a worker thread, outside Home Assistant's event loop. It uses Pillow, which Home Assistant already includes. Labelmaker installs no other packages.
 
 ## Outputs
 
-An output is a machine or a file format that labels can go to. Each kind is one module with one function: it takes a label and returns a result or an error message.
+Each output type has one module with a function that takes a label and returns a result or an error message.
 
 ### Adding an Output
 
-Outputs are config subentries, added from Labelmaker's page:
+Outputs are config subentries, added from HA Labelmaker's page:
 
 | Kind | Settings | In Home Assistant |
 |---|---|---|
-| Printer | A printer that another integration has already set up, and its tape width | Labelmaker's entities are linked to the printer's existing device |
+| Printer | A printer that another integration has already set up, and its tape width | HA Labelmaker's entities are linked to the printer's existing device |
 | Cutter | The machine's address | A new device |
-| File | A name, a format (SVG, PNG or HPGL) and a limit for thin shapes | No device |
-
-A printer or cutter gets two entities: a sensor that counts its out-of-date labels and a button that sends them.
 
 ### Choosing an Output
 
 A label goes to the first of these that's set:
 
-1. The output named in the `send` or `export` call.
-2. The output in the label's override or manual entry.
+1. The output named in the `send` call.
+2. The output set in the override or manual label.
 3. The default for its kind of layout.
 
-A layout with `tape` can go only to a printer or a file. A layout without it can go only to a cutter or a file. The options hold one default for each kind, and the first printer and the first cutter added become the defaults. With one of each, every label finds its machine without a choice.
+Tape layouts go only to printers. All other layouts go only to cutters. The first printer and cutter added become the defaults for their respective layouts. You can change either default in the options.
 
-One `send` call can include both kinds. Labelmaker sorts the labels by output and sends each group to its machine.
+A single `send` call can include both kinds of labels. Labelmaker groups them by output.
 
 ### Printers
 
-Labelmaker renders each part as a PNG at the printer's resolution, then calls an action that the printer's integration provides.
+Labelmaker renders each part in a format the printer's integration accepts, then calls the action that integration provides.
 
-The first is [Epson LabelWorks](https://github.com/eoleedi/ha-epson-labelworks), through `epson_labelworks.print_label`. The action scales an image to fit the tape width and the label length. To print at actual size, the PNG covers the full tape width and the exact `length_mm`, on a white background.
+The first is [Epson LabelWorks](https://github.com/eoleedi/ha-epson-labelworks), through `epson_labelworks.print_label`. The action scales an image to fit the tape width and the label length. It takes a PNG or JPEG. To print at actual size, Labelmaker sends a PNG that covers the full tape width and the exact `length_mm`, on a white background.
 
-That integration supports the LW-600P. Support for the LW-PX800 belongs there as a contribution, with the [LW-PX900 library](https://github.com/jpeley/LW-PX900-Library-and-CLI) as a reference for the protocol. If that isn't possible, Labelmaker can include a PX800 output of its own.
+That integration supports the LW-600P. The plan is to contribute LW-PX800 support there using the [LW-PX900 library](https://github.com/jpeley/LW-PX900-Library-and-CLI) as a protocol reference.
 
-Tape layouts add two fields to a part:
+A tape part specifies the tape width in millimeters and can use `auto` for its length. This example uses inches for `size`.
 
 ```yaml
 parts:
@@ -298,7 +305,7 @@ parts:
     size: [auto, 0.68]   # as long as its contents
 ```
 
-Tape slots can hold text as well as icons, for labels such as a breaker's or a cable's. Text is for printers only: cutting it takes the font's outlines, which is separate work.
+Tape slots can hold text as well as icons, for labels such as a breaker's or a cable's. Only printers support text. Cutting text would require converting glyphs to paths.
 
 The output refuses a part that's taller than the tape that's loaded or selected.
 
@@ -311,42 +318,35 @@ A cutter output posts the SVG to a machine on the network that handles the cutti
 
 The machine holds each job until someone standing at it picks a spot on the mat, traces the job with the blade up and starts the cut, all on the machine's own web page. Labelmaker never starts a cut.
 
-### Files
+### Other Cutters
 
-A file output describes a machine Labelmaker can't reach, such as a cutter that only works with its maker's software. It has a name, a format and a limit for thin shapes. `labelmaker.export` uses it, and there's nothing to send.
+Import the exported SVG into the cutter's software to place the design on the material and generate machine commands. For cutters that require a format such as HPGL, use a converter.
 
-### Cutter Files
+### Tracking Sent Labels
 
-A cutter that takes HPGL, such as the VEVOR Smart series, can be used without a networked machine. Its file output has the HPGL format and a cutter profile, and the export is a job ready to send to the cutter from any computer connected to it.
+When an output accepts a label, Labelmaker stores a fingerprint of the design. A later change to the design marks the label out of date. Each output's sensor counts those labels and its button resends them.
 
-- **The profile** holds what's specific to a model: units, blade offset, smallest feature, the part of the mat it can reach and where the head parks.
-- **Placement** is part of the job, because HPGL positions are absolute. The export call takes a starting position on the mat and arranges the labels from there, with space between them. It refuses a job that goes outside the profile's reach.
-- **Each export is a zip file with two jobs:** a trace, which follows the edges of the work with the blade up, and the cut.
-
-The conversion from SVG to HPGL is a separate Python package. The networked cutter uses the same package, so both produce the same cuts. The first profile is the VEVOR Smart 2. Other models in the series get a profile after someone has tested one.
-
-### Tracking What's Been Made
-
-Labelmaker stores a fingerprint of each label's design when the label is sent. If the design changes later, such as after an area gets a new icon, the label is marked out of date. A user can then find and send every label that no longer matches the house.
+For a cutter, acceptance means the job is queued. Labelmaker can't tell whether anyone cut or applied the label.
 
 ## Milestones
 
-1. **Renderer:** the layout format, icon data, sizing, SVG and PNG. Tests compare the results with labels that have already been cut.
+1. **Renderer:** the layout format, icon data, sizing, outer cuts, SVG and PNG. Tests compare the results with labels that have already been cut.
 2. **Integration:** options, rules, image previews, the thin-shape check, `export` and `reload`.
 3. **Overrides:** both subentry types and `build`.
 4. **Printing:** tape layouts, the printer output, `send`, its buttons and tracking.
-5. **Cutting:** the cutter package and HPGL files, then the cutter output.
+5. **Cutting:** the cutter output.
 
-The LW-PX800 tests don't depend on Labelmaker and can happen at any time before the fourth milestone.
+The LW-PX800 tests don't depend on HA Labelmaker and can happen at any time before the fourth milestone.
 
 ## To Verify
 
 - **Linked entities:** that a preview on another integration's device survives a restart, a reload and that device's removal, on the oldest supported Home Assistant version.
 - **Download links:** that a signed link in a notification downloads the file, in a browser and in the mobile apps.
-- **SVG size in cutting software:** that Cricut Design Space and Silhouette Studio import the file at its real size and keep the guides apart from the filled shapes.
+- **SVG in cutting software:** that common programs import the file at its real size and cut the guides as well as the filled shapes.
 - **LW-PX800:** its USB ID, whether it accepts the LW-PX900's commands, whether it prints over the network and its printable height on each tape.
 
 ## Open Questions
 
-- **Fonts:** Printing text takes a font. The choice is one font included with Labelmaker or the user's own.
-- **Default sizes:** Decora paddles vary by manufacturer. The choice is one layout for each size or a size setting in the options.
+- **Fonts:** Printing text takes a font. Should HA Labelmaker include a font or use one the user supplies?
+- **Default sizes:** Decora paddles vary by manufacturer. Should each size have its own layout, or should the options include a size setting?
+- **LW-PX800 support:** If the Epson integration can't support the LW-PX800, should Labelmaker make an exception to its rule against printer protocols?

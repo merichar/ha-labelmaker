@@ -1,9 +1,29 @@
-# Labelmaker
+<h1 align="center">
+  <img src="https://raw.githubusercontent.com/merichar/ha-labelmaker/main/images/wordmark.svg" alt="Labelmaker" width="480">
+</h1>
 
-![CI](https://github.com/merichar/ha-labelmaker/actions/workflows/ci.yml/badge.svg)
-![Validate](https://github.com/merichar/ha-labelmaker/actions/workflows/validate.yml/badge.svg)
+<p align="center">
+  Icon decals for switches, receptacles and anything else in the house,<br>
+  drawn from your Home Assistant devices.
+</p>
 
-Home Assistant custom component for Labelmaker.
+<p align="center">
+  <a href="https://github.com/merichar/ha-labelmaker/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmerichar%2Fha-labelmaker%2Fmain%2Fcustom_components%2Flabelmaker%2Fmanifest.json&amp;query=%24.version&amp;label=version&amp;color=blue&amp;style=flat-square" alt="Version"></a>
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=merichar&amp;repository=ha-labelmaker&amp;category=integration"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5?style=flat-square" alt="HACS"></a>
+  <a href="https://github.com/merichar/ha-labelmaker/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/merichar/ha-labelmaker/ci.yml?branch=main&amp;label=CI&amp;style=flat-square" alt="CI"></a>
+  <a href="https://github.com/merichar/ha-labelmaker/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/merichar/ha-labelmaker/validate.yml?branch=main&amp;label=Validate&amp;style=flat-square" alt="Validate"></a>
+</p>
+
+---
+
+## Features
+
+Labelmaker is in development. This part works now:
+
+- **Decal files:** `scripts/render.py` makes a real-size SVG or PNG from a layout and a list of Material Design Icons.
+- **Layouts:** the Inovelli Blue, the Lutron Aurora and a toggle switch plate are included. You can write your own or [submit one](https://github.com/merichar/ha-labelmaker/issues/new?template=layout.yml).
+
+Choosing icons from Home Assistant, previews, printing and cutting are planned. The [design document](DESIGN.md) describes them.
 
 ## Installation
 
@@ -56,11 +76,6 @@ Use this method for any component, whether or not it's in the HACS default repos
 4. Follow the configuration steps
 
 
-
-## Features
-
-<!-- TODO: Update this section before first release -->
-
 ## Support
 
 - [Report an issue](https://github.com/merichar/ha-labelmaker/issues)
@@ -69,6 +84,8 @@ Use this method for any component, whether or not it's in the HACS default repos
 ## Development
 
 Want to contribute? See [DEVELOPMENT.md](DEVELOPMENT.md) for development setup and guidelines.
+
+This component was made from [copier-ha-component](https://github.com/merichar/copier-ha-component), a Copier template for Home Assistant components.
 
 ## License
 

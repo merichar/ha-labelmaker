@@ -1,0 +1,50 @@
+name: Update Icons
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    name: Match Home Assistant's icons
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Update the icons
+        id: update
+        run: |
+          python scripts/update_icons.py
+          if [ -n "$(git status --porcelain)" ]; then
+            VERSION=$(python -c "import gzip, json; print(json.load(gzip.open('custom_components/labelmaker/icons/mdi.json.gz'))['version'])")
+            echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open a pull request
+        if: steps.update.outputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.update.outputs.version }}
+        run: |
+          BRANCH="icons-$VERSION"
+          if git ls-remote --exit-code origin "refs/heads/$BRANCH"; then
+            echo "$BRANCH already exists"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -am "feat: update icons to MDI $VERSION"
+          git push origin "$BRANCH"
+          gh pr create --fill

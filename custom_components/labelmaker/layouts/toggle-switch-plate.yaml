@@ -1,0 +1,20 @@
+id: toggle-switch-plate
+name: Toggle Switch Plate
+schema: 1
+units: in
+
+parts:
+  - id: plate
+    size: [1.31875, 1.1875]
+    guides:
+      - path: "M0,0 H1.31875 V0.125 H1.1 V1.0625 H1.31875 V1.1875 H0 Z"
+    trim:
+      max: 1
+      guides:
+        - path: "M0.4,0 H1.31875 V0.125 H1.1 V1.0625 H1.31875 V1.1875 H0.4 Z"
+    slots:
+      - {id: row, box: [0.175, 0.41875, 0.75, 0.35], align: [right, bottom], max: 2, gap: 0.05, hang: true}
+
+roles:
+  main: plate.row
+  room: plate.row

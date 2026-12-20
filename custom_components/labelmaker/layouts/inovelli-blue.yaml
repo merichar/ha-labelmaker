@@ -1,0 +1,36 @@
+id: inovelli-blue
+name: Inovelli Blue
+schema: 1
+units: in
+
+whole:
+  size: [1.0, 1.36]
+  guides:
+    - rect: [0, 0, 1.0, 1.36]
+    - path: "M0,0.621 H1.0 M0,0.739 H1.0"
+
+parts:
+  - id: top
+    at: [0, 0]
+    size: [1.0, 0.68]
+    trim: {edges: [left, right, bottom], margin: 0.05}
+    guides:
+      - rect: [0, 0, 1.0, 0.68]
+    slots:
+      - {id: left, box: [0.05, 0.05, 0.9, 0.35], align: [left, middle], max: 2, gap: 0.05}
+      - {id: right, box: [0.05, 0.05, 0.9, 0.35], align: [right, middle], max: 2, gap: 0.05}
+
+  - id: bottom
+    at: [0, 0.68]
+    size: [1.0, 0.68]
+    trim: {edges: [left, right, top], margin: 0.05}
+    guides:
+      - rect: [0, 0, 1.0, 0.68]
+    slots:
+      - {id: left, box: [0.05, 0.28, 0.9, 0.35], align: [left, bottom], max: 2, gap: 0.05, hang: true}
+      - {id: right, box: [0.05, 0.28, 0.9, 0.35], align: [right, bottom], max: 2, gap: 0.05, hang: true}
+
+roles:
+  main: bottom.left
+  room: bottom.left
+  custom: {slot: top.right, suggest: mdi:palette}

@@ -1,0 +1,15 @@
+id: lutron-aurora
+name: Lutron Aurora
+schema: 1
+units: in
+
+parts:
+  - id: face
+    size: [1.25, 1.25]
+    guides:
+      - circle: [0.625, 0.625, 0.625]
+    slots:
+      - {id: center, box: [0.22, 0.22, 0.81, 0.81], align: [center, middle]}
+
+roles:
+  main: face.center

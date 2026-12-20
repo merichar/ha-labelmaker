@@ -2,20 +2,87 @@
   "config": {
     "step": {
       "user": {
-        "title": "Labelmaker",
-        "description": "Set up your Labelmaker integration",
+        "title": "Choose layouts",
+        "description": "Pick the layouts that fit what you want to label. You can change these later.",
         "data": {
-          "name": "Name"
+          "layouts": "Layouts"
+        }
+      },
+      "labels": {
+        "title": "Choose labels",
+        "description": "Devices with a layout's label get a decal in that layout."
+      }
+    },
+    "error": {
+      "same_label": "Choose a different label for each layout."
+    },
+    "abort": {
+      "single_instance_allowed": "Labelmaker is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Choose layouts",
+        "description": "Pick the layouts that fit what you want to label.",
+        "data": {
+          "layouts": "Layouts"
+        }
+      },
+      "labels": {
+        "title": "Choose labels",
+        "description": "Devices with a layout's label get a decal in that layout."
+      },
+      "custom_labels": {
+        "title": "Labels with custom icons",
+        "data": {
+          "custom_labels": "Labels"
+        },
+        "data_description": {
+          "custom_labels": "If a device has one of these labels, the label's icon goes on its decal (e.g., a palette for Scenes)."
         }
       }
     },
     "error": {
-      "cannot_connect": "Failed to connect",
-      "invalid_auth": "Invalid authentication",
-      "unknown": "Unexpected error"
+      "same_label": "Choose a different label for each layout."
+    }
+  },
+  "selector": {
+    "size": {
+      "options": {
+        "full": "Full",
+        "trimmed": "Trimmed"
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "decal": {
+        "name": "Decal",
+        "state_attributes": {
+          "layout": {
+            "name": "Layout"
+          },
+          "icons": {
+            "name": "Icons"
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "decal_error": {
+      "title": "Can't make a decal for {device}",
+      "description": "{error}.\n\nChange the icon on the device's entity, area or label, or choose a different layout."
     },
-    "abort": {
-      "already_configured": "Device is already configured"
+    "missing_layout": {
+      "title": "The layout {layout} is missing",
+      "description": "Labelmaker can't find or read the layout `{layout}`. Put its file back in the `labelmaker/layouts` folder, or remove the layout from Labelmaker's options. The log names any layout file with a mistake."
+    }
+  },
+  "system_health": {
+    "info": {
+      "config_entries": "Configured entries"
     }
   }
 }

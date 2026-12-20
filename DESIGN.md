@@ -43,7 +43,7 @@ Placement and rendering use plain Python with no Home Assistant imports, so they
 Setup has two steps, and the options repeat them later:
 
 1. **Choose layouts.** Pick the ones that fit the items in the house.
-2. **Choose a Home Assistant label for each layout.** Pick an existing label, or leave the field empty and HA Labelmaker creates one named `labelmaker_` and the layout's `id` in snake case (e.g., `labelmaker_inovelli_blue`).
+2. **Choose a Home Assistant label for each layout.** Each field lists the existing labels. The default is a new label named `labelmaker_` and the layout's `id` in snake case (e.g., `labelmaker_inovelli_blue`), or the existing label with that name.
 
 Add that label to a device to give it a decal in that layout. A device with more than one of these labels uses the first in the options' list. Setup can finish with no layouts chosen.
 
@@ -89,8 +89,6 @@ An **override** changes one device's decal. A **manual decal** describes somethi
 | Main icon | Replaces the main icon |
 | Custom icons | Replace the custom icons |
 | Icon position | Automatic, empty or a list of icons for each slot |
-| Size | Full or trimmed |
-| Cut the outline | On or off |
 | Output | Replaces the default output |
 | Skip | Leaves the device without a decal (overrides only) |
 
@@ -209,7 +207,7 @@ When positions depend on each other, use one part with several slots. An empty s
 
 ### Size and Outline
 
-Two settings control how a decal is cut. The options set them for every decal, and an override or manual decal can change them for one.
+Choose the size and outline each time you export or send a decal, because they depend on the material being used. They aren't saved with the decal, and changing them doesn't mark it as out of date. Previews show the full size with its outline.
 
 **Size** is how much material the decal takes up:
 
@@ -285,6 +283,8 @@ Each decal has an image entity for its preview. Device decals appear on the devi
 | `labelmaker.reload` | Reloads the layout files. |
 
 `export` and `send` use Home Assistant's target picker to select a device, area or floor. `export` also reports each decal's finished size so you can check the scale after import. It never sends a job.
+
+Choose the [size and outline](#size-and-outline) in the `export`, `build` or `send` call. The defaults are full size with the outline. A printer or cutter can have its own defaults, which its send buttons use.
 
 Choose SVG or PNG in the `export` or `build` call. The default is PNG for tape layouts and SVG for all others. A decal with text is available only as a PNG. If you name a printer, the PNG is the one it would print.
 
@@ -381,7 +381,6 @@ The LW-PX800 tests don't depend on HA Labelmaker and can happen at any time befo
 ## To Verify
 
 - **Previews in forms:** that a setup or options form can show the preview image for **Add layout**.
-- **Linked entities:** that a preview on another integration's device survives a restart, a reload and that device's removal, on the oldest supported Home Assistant version.
 - **Download links:** that a signed link in a notification downloads the file, in a browser and in the mobile apps.
 - **SVG in cutting software:** that common programs import the file at its real size and cut the guides as well as the filled shapes. Also, that they keep the icons' position when there's no outline.
 - **LW-PX800:** its USB ID, whether it accepts the LW-PX900's commands, whether it prints over the network and its printable height on each tape.

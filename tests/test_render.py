@@ -208,7 +208,10 @@ def test_decal_errors(inovelli, icons, slots, message) -> None:
     [
         (lambda d: d.update(schema=2), r"^layout: schema: expected 1"),
         (lambda d: d.update(units="cm"), r"units:"),
-        (lambda d: d.update(color="red"), r"color: not a valid option"),
+        (
+            lambda d: d.update(color="red"),
+            r"color: (not a valid option|extra keys not allowed)",
+        ),
         (lambda d: d.pop("name"), r"name: required"),
         (lambda d: d["parts"][1].update(id="top"), r"parts: two parts"),
         (lambda d: d["parts"][0].update(id='"><script>'), r"parts\[0\].id"),

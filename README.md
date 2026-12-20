@@ -20,10 +20,12 @@
 
 Labelmaker is in development. This part works now:
 
+- **Device decals:** choose layouts, then add a layout's label to a device. Its icons come from the device's main entity, area and labels.
+- **Previews:** each decal appears as an image on its device's page and updates when the device's icons, area or labels change.
 - **Decal files:** `scripts/render.py` makes a real-size SVG or PNG from a layout and a list of Material Design Icons.
 - **Layouts:** the Inovelli Blue, the Lutron Aurora and a toggle switch plate are included. You can write your own or [submit one](https://github.com/merichar/ha-labelmaker/issues/new?template=layout.yml).
 
-Choosing icons from Home Assistant, previews, printing and cutting are planned. The [design document](DESIGN.md) describes them.
+Changing a single device's decal, exporting from Home Assistant, printing and cutting are planned. The [design document](DESIGN.md) describes them.
 
 ## Installation
 
@@ -73,7 +75,10 @@ Use this method for any component, whether or not it's in the HACS default repos
 1. Go to Settings -> Devices & Services
 2. Click "+ Add Integration"
 3. Search for "Labelmaker"
-4. Follow the configuration steps
+4. Choose your layouts, then a label for each one
+5. Add a layout's label to each device that gets a decal
+
+To change the layouts, their labels or the labels with custom icons later, select Configure on Labelmaker's page.
 
 
 ## Support

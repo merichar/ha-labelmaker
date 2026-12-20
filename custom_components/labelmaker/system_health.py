@@ -20,14 +20,6 @@ def async_register(
 
 async def async_system_health_info(hass: HomeAssistant) -> dict[str, Any]:
     """Get info for the info page."""
-    # Get first config entry to check connection status
     entries = hass.config_entries.async_entries(DOMAIN)
-    if not entries:
-        return {}
-
-    coordinator = hass.data[DOMAIN][entries[0].entry_id]
-
-    return {
-        "can_reach_server": coordinator.last_update_success,
-        "last_update": coordinator.last_update_success_time,
-    }
+    info: dict[str, Any] = {"config_entries": len(entries)}
+    return info

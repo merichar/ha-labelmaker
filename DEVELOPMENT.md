@@ -141,6 +141,7 @@ ha-labelmaker/
 │   └── test_init.py             # Unit and integration tests
 ├── docker-compose.yml           # Run full HA instance for manual testing
 ├── hacs.json                    # HACS integration metadata
+├── AGENTS.md                    # Instructions for AI coding agents
 ├── pyproject.toml               # Python project configuration
 └── README.md                    # User-facing documentation
 ```
@@ -169,7 +170,7 @@ ha-labelmaker/
 
 **`system_health.py`**
 - Reports component health in Settings -> System -> System Health
-- Shows connection status and last update time
+- Shows the number of configured entries
 
 **`config_flow.py`**
 - Handles UI-based configuration flow
@@ -600,7 +601,7 @@ Follow [Semantic Versioning](https://semver.org/):
 
 1. **Ensure your repository has**:
    - Version in `manifest.json`
-   - GitHub topics (e.g., `home-assistant`, `hacs`, `custom-integration`): `gh repo edit --add-topic home-assistant,hacs,custom-integration`
+   - GitHub topics (e.g., `home-assistant`, `hacs`, `hacs-integration`, `custom-integration`): `gh repo edit --add-topic home-assistant,hacs,hacs-integration,custom-integration`
    - A brand icon at `custom_components/labelmaker/brand/icon.png` (256 &times; 256 PNG, plus an optional `icon@2x.png` at 512 &times; 512)
    - `README.md` with installation instructions
    - At least one release with a version tag

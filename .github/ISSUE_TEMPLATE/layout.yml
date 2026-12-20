@@ -1,0 +1,67 @@
+name: Submit a Layout
+description: Share a layout for anything you put a decal on.
+title: "Layout: "
+labels: [layout]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Layouts shared here can be added to `layouts/community/` for other people to use. The [design document](https://github.com/merichar/ha-labelmaker/blob/main/DESIGN.md#layouts) describes the fields.
+
+  - type: input
+    id: fits
+    attributes:
+      label: What It Fits
+      description: Include the brand and model. For something without one, describe it and give its size.
+      placeholder: Inovelli Blue switch, Decora receptacle, storage bin
+    validations:
+      required: true
+
+  - type: input
+    id: material
+    attributes:
+      label: What You Made It With
+      description: The machine and the material.
+      placeholder: Vinyl cutter with matte vinyl, label printer with 24 mm tape
+    validations:
+      required: true
+
+  - type: textarea
+    id: layout
+    attributes:
+      label: Layout
+      description: Paste the whole YAML file. It's formatted as code automatically.
+      render: yaml
+      placeholder: |
+        id: my-layout
+        name: My Layout
+        schema: 1
+        units: in
+        parts:
+          ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: photo
+    attributes:
+      label: Photo
+      description: Drag in a photo of the finished decal in place. Leave out anything private.
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: How to line the decal up, or anything else that helps someone use it.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before You Submit
+      options:
+        - label: I made this decal and it fits.
+          required: true
+        - label: I created this layout and agree to share it under this project's MIT License.
+          required: true
